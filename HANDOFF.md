@@ -6,7 +6,7 @@
 
 ## Current Status
 v0.3.0 released (TRUS-2550). Key changes in this release cycle:
-- **Guardrails fix (TRUS-2550 #62):** `trustmodel_guardrails_check` now fails open only on Aurora outages (5xx/network); previously over-broad fail-open behavior corrected to match the Python SDK contract
+- **Guardrails fix (TRUS-2550 #62):** `trustmodel_guardrails_check` now defaults to fail-closed; explicit fail-open is restricted to the documented unavailable-response/outage classes; previously over-broad fail-open behavior corrected to match the Python SDK contract
 - **Dep hygiene (TRUS-2391 #64):** locked dependencies moved to patched versions
 - **node-fetch dropped (TRUS-2500):** removed unused import; native `fetch` only
 - **PR gate actions pinned (#61):** CI action versions pinned for supply-chain safety
@@ -20,20 +20,21 @@ v0.3.0 released (TRUS-2550). Key changes in this release cycle:
 - Guardrails fail-open/fail-closed semantics are intentional and tested — do not adjust without TRUS-2550 context
 
 ## Deployment
-1. Merge PR to main
-2. CI runs `npm test` + `npm run smoke`
-3. For a release: bump version in `package.json`, commit `chore(release): X.Y.Z (TRUS-NNNN)`, then `npm publish` (requires `developer-pdx` npm account with `@trustmodel` org access)
-4. Consumers pick up the new version via `npx @trustmodel/mcp-server` or by updating their MCP server config
+1. Merge reviewed changes after required checks pass.
+2. Keep `package.json`, lockfile, `server.json` and manifest versions aligned; use the supported `vX.Y.Z` tag format on reviewed main code.
+3. `.github/workflows/release.yml` verifies/tests the artifact on supported Node runtimes and publishes the verified artifact to npm and the MCP Registry with OIDC Trusted Publishing. Follow `PUBLISHING.md`; local npm credentials are not part of the release procedure.
+4. Consumers update their installed package or MCP configuration after release.
 
 ## Next Steps
 - Resolve 13 open PRs — check for stale review requests
 - Consider activating `trustmodel_evaluate_cots` once the backend endpoint is confirmed
 - Bump `@modelcontextprotocol/sdk` if a new minor is available (check for breaking changes in tool registration API)
-- Add regression tests for guardrails fail-open/fail-closed boundary (edge: 503 vs 403)
+- Preserve existing guardrail classification and regression tests (`tests/guardrails*.test.mjs`); use the precise contract in AGENTS.md and `src/tools/guardrails.ts`.
 
 ## Environment Variables Required
 ```
 TRUSTMODEL_API_KEY    # cloud tools; omit for local-only mode
-TRUSTMODEL_API_BASE   # optional; override API base URL
-NODE_AUTH_TOKEN       # npm publish only
+TRUSTMODEL_BASE_URL   # optional; override API base URL
+TRUSTMODEL_PROFILE   # default | security | advanced | all | full
+TRUSTMODEL_TRACE_DIR # optional local JSONL directory
 ```

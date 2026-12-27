@@ -19,13 +19,15 @@ MCP server: `@trustmodel/mcp-server` npm package exposing TrustModel trust-evalu
 4. Never use `node-fetch` — use native `fetch` (dropped intentionally in TRUS-2500)
 5. Scope changes to what was asked — no unrequested refactors or cleanup
 6. Never commit secrets, `.env` files, raw transcripts, API keys, or customer PII/PHI
-7. Always run `npm test` and `npm run smoke` before marking work done
+7. Run `npm test`, `npm run verify:mcp-handshake` and applicable offline verification scripts. `npm run smoke` is a separate cloud integration test requiring explicit test credentials; do not run it against customer data.
 8. Keep commits atomic and descriptive — reference TRUS ticket numbers
 9. PRs are required — do not push directly to main
 10. When in doubt about architecture: check CLAUDE.md, then ask
 
 ## Guardrails Tool — Fail-Open vs Fail-Closed
-The `trustmodel_guardrails_check` tool (TRUS-2550) fails **open only on Aurora outages** (5xx/network errors from the API). All other non-`allow` decisions (`deny`, `redact`, `unknown`, config errors) are **fail-closed** (block). Do not change this behavior without an explicit TRUS ticket.
+`trustmodel_guardrails_check` defaults to `TRUSTMODEL_GUARDRAIL_FAIL_MODE=fail_closed`. Only a literal `decision: "allow"` permits execution when Aurora returns a decision object; deny, redact, unknown/missing decisions and configuration errors block.
+
+With explicit `fail_open`, an unavailable decision may allow only for HTTP 5xx, the tool's own timeout, recognized outage cause codes in `src/tools/guardrails.ts`, or a 2xx body that cannot be read/parsed as JSON. HTTP 3xx/4xx/429, valid non-object JSON, NXDOMAIN (`ENOTFOUND`), TLS failures and uncoded network errors still block in both modes. Under the default fail-closed mode, outages also block. Preserve this classification and the existing tests; do not broaden fail-open to arbitrary errors.
 
 ## Sensitive Boundaries
 - PHI/ePHI must never appear in logs, commits, PR descriptions, or test fixtures — use synthetic data
@@ -35,5 +37,6 @@ The `trustmodel_guardrails_check` tool (TRUS-2550) fails **open only on Aurora o
 
 ## AgentFoundry SMART-CODE Integration
 - Context loaded from: CLAUDE.md, AGENTS.md, HANDOFF.md, MEMORY.md
-- Tracing: set `TRUSTMODEL_API_KEY` to enable cloud tools; the server degrades gracefully without it (local-only mode)
+- Tool discovery: 7 tools by default; 23 with `TRUSTMODEL_PROFILE=security|advanced|all|full` or `TRUSTMODEL_ADVANCED_TOOLS=true`. Cloud operations require a key; local evaluation/governance and trace capture remain local.
+- Trace storage: JSONL on disk (`TRUSTMODEL_TRACE_DIR`, default `~/.trustmodel-mcp/traces/`) is authoritative; the Map is only a cache. Preserve retention/retry behavior in `src/trace-store.ts`.
 - To test locally: `npm run build && npx .`
