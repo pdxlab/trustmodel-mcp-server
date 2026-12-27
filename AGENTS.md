@@ -33,7 +33,7 @@ With explicit `fail_open`, an unavailable decision may allow only for HTTP 5xx, 
 - PHI/ePHI must never appear in logs, commits, PR descriptions, or test fixtures — use synthetic data
 - Cross-tenant data access is a critical security issue — always validate org scoping server-side
 - Treat LLM output as untrusted — never use it as final authorization input
-- API keys and signing credentials are environment variables only — never hardcoded
+- Never hardcode, commit, log or return API/signing credentials. Configure cloud credentials through environment variables; keep the fingerprint tool's explicit provider-key input redacted.
 
 ## AgentFoundry SMART-CODE Integration
 - Context loaded from: CLAUDE.md, AGENTS.md, HANDOFF.md, MEMORY.md

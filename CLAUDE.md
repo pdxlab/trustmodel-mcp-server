@@ -88,4 +88,4 @@ TRUSTMODEL_GUARDRAIL_TIMEOUT_MS # 1..120000; default 10000
 
 ## Guardrails decision boundary
 
-Default is fail-closed. Explicit fail-open is limited to the unavailable-response/outage classes in AGENTS.md and `src/tools/guardrails.ts`; it never overrides an explicit non-allow decision, HTTP refusal, configuration error or unclassified transport failure. Preserve the detailed classification and regression tests.
+Default is fail-closed. Explicit fail-open is limited to the unavailable-response/outage classes in AGENTS.md and `src/tools/guardrails.ts`; it never overrides an explicit non-allow decision, non-outage HTTP response (3xx/4xx/429), configuration error or unclassified transport failure. Preserve the detailed classification and regression tests.
